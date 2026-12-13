@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin Arcade</title>
+<link rel="icon" href="data:,">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>if (window.tailwind) tailwind.config = { corePlugins: { preflight: false } }; /* keep our own base styles */</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+/* ── "Perya sa gabi": a town-fiesta fair at night. Tailwind handles layout utilities. ── */
+:root{--night:#170f38;--stall:#251a55;--stall2:#31236b;--line:#4a3a8f;--text:#fff6e0;--muted:#bdb2e3;--accent:#ffc233;--red:#ff4d5e;--teal:#2fd4c0;--good:#5ee68f;--bad:#ff8792;--ink:#1d1238;
+  --display:Anton,"Archivo Black",Impact,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(900px 500px at 50% -120px,#4b2a86 0,transparent 70%),var(--night);color:var(--text);font:16px/1.55 "DM Sans",system-ui,sans-serif;min-height:100vh}
+h1,h2,.brand{font-family:var(--display);font-weight:400;letter-spacing:.015em;line-height:1.15}
+h1{font-size:2.5rem;margin:.25rem 0} h2{font-size:1.35rem;margin:0 0 .6rem} p{margin:0 0 .6rem}
+.muted{color:var(--muted)} .small{font-size:.875rem} .good{color:var(--good)} .bad{color:var(--bad)} .accent{color:var(--accent)}
+.card{background:var(--stall);border-radius:14px;padding:1.15rem;margin-bottom:1rem}
+.card ul{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.55rem 1.15rem;border-radius:10px;border:0;background:var(--stall2);color:var(--text);font:700 1rem "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 #0d0824;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 #0d0824} .btn:hover:not(:disabled){filter:brightness(1.12)} .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--ink);box-shadow:0 4px 0 #a86f00}
+.btn.danger{background:transparent;box-shadow:inset 0 0 0 2px #a8405a;color:var(--bad)}
+input{width:100%;min-height:46px;background:var(--night);border:2px solid var(--line);border-radius:10px;color:var(--text);padding:.5rem .8rem;font:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand{font-size:1.5rem;color:var(--accent);text-shadow:0 3px 0 #a3243a;margin:0}
+.coin{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 3px #d9950a;vertical-align:-3px}
+.chip{display:inline-flex;gap:.4rem;align-items:center;background:var(--stall);border:2px solid var(--line);border-radius:999px;padding:.3rem .85rem;font-weight:700}
+/* Banderitas: the fiesta bunting that tops every screen */
+.bunting{height:30px;background:
+  linear-gradient(var(--line),var(--line)) top/100% 2px no-repeat,
+  conic-gradient(from 333deg at 50% 100%,var(--red) 54deg,transparent 0) 0 0/112px 28px,
+  conic-gradient(from 333deg at 50% 100%,var(--accent) 54deg,transparent 0) 28px 0/112px 28px,
+  conic-gradient(from 333deg at 50% 100%,var(--teal) 54deg,transparent 0) 56px 0/112px 28px,
+  conic-gradient(from 333deg at 50% 100%,#ff8ad1 54deg,transparent 0) 84px 0/112px 28px;background-repeat:no-repeat,repeat-x,repeat-x,repeat-x,repeat-x}
+/* Navigation */
+.navlink{display:flex;align-items:center;gap:.75rem;padding:.65rem .8rem;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:500}
+.navlink:hover{color:var(--text)} .navlink[aria-current=page]{background:var(--accent);color:var(--ink);font-weight:700}
+#sidebar{display:none}
+#bottomnav{position:fixed;left:0;right:0;bottom:0;background:#120b2e;border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:20}
+#bottomnav a,#bottomnav button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--muted);font:500 .72rem "DM Sans",system-ui;padding:.5rem 0;text-decoration:none;cursor:pointer}
+#bottomnav [aria-current=page]{color:var(--accent)}
+#main{padding:.75rem 1rem 6rem;max-width:920px;margin:0 auto;width:100%}
+@media(min-width:1024px){#sidebar{display:block;position:fixed;top:0;bottom:0;width:230px;background:#120b2e;padding:1.25rem .9rem;overflow:auto}#sidebar .brand{margin:0 .5rem 1rem}#bottomnav{display:none}#shell{padding-left:230px}#shell .topbrand{visibility:hidden}#main{padding:1rem 2rem 2rem}}
+/* Lobby booths: each game is a stall with its own awning color */
+.booths{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.booth{--c:var(--red);display:flex;flex-direction:column;background:var(--stall);border-radius:14px;overflow:hidden;color:var(--text);text-decoration:none;box-shadow:0 6px 0 #0d0824}
+.booth .awning{height:22px;background:repeating-linear-gradient(90deg,var(--c) 0 24px,var(--text) 24px 48px);-webkit-mask:radial-gradient(12px at 50% 10px,#000 98%,transparent) 0 0/24px 100%,linear-gradient(#000 0 0) top/100% 11px no-repeat;mask:radial-gradient(12px at 50% 10px,#000 98%,transparent) 0 0/24px 100%,linear-gradient(#000 0 0) top/100% 11px no-repeat}
+.booth svg{width:100%;height:112px;margin:.5rem 0} .booth div:last-child{padding:0 .9rem 1rem} .booth h2{margin:0;font-size:1.5rem} .booth p{margin:.2rem 0 0;font-size:.85rem;color:var(--muted);line-height:1.4}
+.booth:hover h2{color:var(--accent)}
+.booth.wide{grid-column:1/-1} .booth.wide svg{height:150px}
+.soon{border:2px dashed var(--line);border-radius:14px;padding:1rem;margin-top:1.25rem;color:var(--muted)}
+/* Welcome marquee */
+.marquee{border:9px dotted var(--accent);border-radius:26px;padding:1.5rem 1rem;background:var(--stall);margin-bottom:1.5rem;filter:drop-shadow(0 0 7px #ffc23366)}
+.marquee h1{font-size:clamp(3.4rem,17vw,6.5rem);line-height:1.02;margin:0;color:var(--accent);text-shadow:0 6px 0 #a3243a}
+table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{text-align:left;padding:.6rem .4rem;border-bottom:1px solid var(--line);vertical-align:top} th{color:var(--muted);font-weight:500} .scroll{overflow-x:auto}
+dialog{background:var(--stall2);color:var(--text);border:3px solid var(--accent);border-radius:16px;padding:1.3rem;width:min(92vw,380px)} dialog::backdrop{background:#0a0620cc}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:50;max-width:92vw;width:max-content;padding:.7rem 1.1rem;border-radius:10px;background:var(--text);color:var(--ink);font-weight:700;box-shadow:0 8px 30px #000a}
+#toast.bad{background:#ffd0d5} #toast.good{background:#c9fbd9}
+.spinner{width:30px;height:30px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:2rem auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Dama: varnished wooden board */
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,520px);margin:0 auto;border:10px solid #8a4b22;border-radius:12px;overflow:hidden;box-shadow:0 8px 0 #0d0824}
+.sq{aspect-ratio:1;border:0;padding:0;background:#f3d9a4;display:flex;align-items:center;justify-content:center;position:relative;min-width:0}
+.sq.dark{background:#a4622d;cursor:pointer} .sq.sel{background:#e59a1f} .sq.last{box-shadow:inset 0 0 0 3px var(--accent)}
+.sq.target::after{content:"";position:absolute;width:32%;height:32%;border-radius:50%;background:var(--teal);border:2px solid var(--ink)}
+.piece{width:80%;height:80%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4.5vw,28px);box-shadow:0 4px 0 #0007}
+.piece.r{background:radial-gradient(circle,#ff6b78 0 38%,#b81f36 39% 46%,#ef3b50 47%);color:#fff} .piece.b{background:radial-gradient(circle,#453a66 0 38%,#0e0a1d 39% 46%,#2b2247 47%);color:var(--accent)} .piece.movable{outline:3px solid var(--teal);outline-offset:1px}
+/* Color game */
+.swatch{height:82px;border-radius:10px;border:0;font:400 1.35rem var(--display);letter-spacing:.03em;cursor:pointer;color:var(--ink);text-transform:capitalize;box-shadow:inset 0 -7px 0 #0003}
+.swatch.sel{outline:4px solid var(--text);outline-offset:2px} .swatch:disabled{opacity:.5;cursor:not-allowed}
+.die{width:84px;height:84px;border-radius:18px;background:var(--night);display:flex;align-items:center;justify-content:center;font:400 1.1rem var(--display);text-transform:capitalize;color:var(--ink);box-shadow:inset 0 -8px 0 #0004,0 6px 0 #0d0824}
+.dot{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:4px;vertical-align:middle}
+.c-red{background:#ff5a5f}.c-yellow{background:#ffd93b}.c-blue{background:#5aa9ff}.c-green{background:#4fe08a}.c-white{background:#fff}.c-pink{background:#ff8ad1}
+/* Slot */
+.reels{display:flex;gap:.5rem;justify-content:center;background:#c4283f;border:8px dotted var(--accent);border-radius:22px;padding:1rem .75rem}
+.reel{width:31%;max-width:130px;height:128px;border-radius:12px;background:linear-gradient(#cbbf9f,#fffaf0 25% 75%,#cbbf9f);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.reel svg{width:76%;height:76%} td svg{width:30px;height:30px;vertical-align:middle;margin-right:4px;background:var(--text);border-radius:6px;padding:2px}
+.reel.rolling{animation:roll .12s linear infinite}
+@keyframes roll{0%{transform:translateY(-5px);filter:blur(1px)}100%{transform:translateY(5px);filter:blur(1px)}}
+/* Cards */
+.hand{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;min-height:126px}
+.playing{width:clamp(78px,24vw,104px);aspect-ratio:5/7;display:block;filter:drop-shadow(0 5px 4px #0007);animation:deal .35s ease-out backwards}
+.playing:nth-child(2){animation-delay:.12s}.playing:nth-child(3){animation-delay:.24s}
+@keyframes deal{from{opacity:0;transform:translateY(-30px) rotate(-10deg)}}
+.seat{margin-bottom:.75rem} .seat h2{margin:0 0 .35rem}
+.fan{display:flex;flex-wrap:wrap;justify-content:center;row-gap:6px;padding-left:14px} .fan>*{margin-left:-14px;background:none;border:0;padding:0}
+.fan .playing,#others .playing{width:46px;animation:none} .seat.pick button{cursor:pointer} .seat.pick button:hover,.seat.pick button:focus-visible{transform:translateY(-6px)}
+.seat.pick{border:2px dashed var(--accent);border-radius:12px;padding:.5rem} .seat.pick .playing{width:56px}
+#mine .playing{width:clamp(62px,17vw,84px);animation:none}
+select{min-height:46px;background:var(--night);border:2px solid var(--line);border-radius:10px;color:var(--text);padding:0 .8rem;font:inherit}
+.ball{width:92px;height:92px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 2rem var(--display);color:var(--ink);background:radial-gradient(circle,#fffaf0 0 55%,var(--accent) 57%);box-shadow:0 6px 0 #0d0824}
+.bcard{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:360px;margin:0 auto}
+.bcard b{font:400 1.4rem var(--display);color:var(--accent)} .bcard span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--text);color:var(--ink);font-weight:700}
+.bcard span.on{background:var(--red);color:#fff;box-shadow:inset 0 0 0 3px #fff8}
+.bcard.mini{gap:2px} .bcard.mini span{font-size:.6rem;border-radius:3px;box-shadow:none}
+.felt{background:radial-gradient(#13806a,#07493f);box-shadow:inset 0 0 0 6px #8a4b22}
+/* Perya Wheel */
+.wheelbox{position:relative;width:min(100%,340px);margin:0 auto 1rem;padding-top:10px}
+.wheelsvg{display:block;width:100%;border-radius:50%;border:8px dotted var(--accent);background:var(--night);transition:transform 3.4s cubic-bezier(.12,.7,.1,1)}
+.pointer{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid var(--teal);filter:drop-shadow(0 3px 0 #0d0824)}
+body.calm *{animation:none!important;transition:none!important}
+@media(max-width:480px){.scroll table{font-size:.75rem}.scroll th,.scroll td{padding:.45rem .2rem}h1{font-size:2.1rem}}
+</style>
+</head>
+<body>
+<div id="app"><div class="spinner" role="status" aria-label="Loading"></div></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dlg"><p id="dlgText"></p><div class="flex justify-end gap-2"><button class="btn" id="dlgNo">Cancel</button><button class="btn primary" id="dlgYes">Confirm</button></div></dialog>
+<dialog id="more"><h2>Menu</h2><nav id="moreNav"></nav><button class="btn w-full" id="moreClose">Close</button></dialog>
+<noscript>This arcade needs JavaScript.</noscript>
+
+<script>
+'use strict';
+/* ───────── State & helpers ───────── */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => Number(n).toLocaleString();
+const signed = (n) => `<span class="${n > 0 ? 'good' : n < 0 ? 'bad' : 'muted'}">${n > 0 ? '+' : ''}${fmt(n)}</span>`;
+const when = (d) => new Date(d).toLocaleString();
+const uid = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+const state = { me: null, csrf: '', rules: null, route: '', timers: [], view: 0 };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* preference is optional */ } },
+};
+const prefs = {
+  sound: store.get('sound') !== 'off',
+  calm: store.get('calm') === 'on',
+};
+const reducedMotion = () => prefs.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let audio;
+function beep(freq = 440, ms = 90) {
+  if (!prefs.sound) return;
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; g.gain.value = 0.05; o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + ms / 1000);
+  } catch { /* audio not available */ }
+}
+
+let toastTimer;
+function toast(msg, kind = '') {
+  const t = $('#toast');
+  t.textContent = msg; t.className = kind; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 3500);
+}
+
+function confirmBox(text) {
+  return new Promise((resolve) => {
+    const d = $('#dlg');
+    $('#dlgText').textContent = text;
+    const done = (v) => { d.onclose = null; d.close(); resolve(v); };
+    $('#dlgYes').onclick = () => done(true);
+    $('#dlgNo').onclick = () => done(false);
+    d.onclose = () => resolve(false);
+    d.showModal();
+  });
+}
+
+async function api(path, body) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  let res, data;
+  try {
+    res = await fetch(`/api/${path}`, {
+      method: body ? 'POST' : 'GET', signal: ctrl.signal, credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    data = await res.json();
+  } catch {
+    const e = new Error('Network problem. Check your connection and try again.');
+    e.network = true;
+    throw e;
+  } finally { clearTimeout(timer); }
+  if (!res.ok) {
+    if (res.status === 401 && state.me) { state.me = null; go('login'); }
+    const e = new Error(data.error || 'Request failed.');
+    e.status = res.status;
+    throw e;
+  }
+  return data;
+}
+
+/** Disable a button while its request runs, and show any error. */
+async function busy(button, fn) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try { await fn(); } catch (e) { toast(e.message, 'bad'); }
+  finally { if (button.isConnected) button.disabled = false; }
+}
+
+function setBalance(n) {
+  if (!state.me) return;
+  state.me.balance = n;
+  $$('[data-balance]').forEach((el) => (el.textContent = fmt(n)));
+}
+async function refreshMe() {
+  const me = await api('me');
+  state.me = me; state.csrf = me.csrf;
+}
+
+/* ───────── Original SVG artwork (no image files needed) ───────── */
+const svg = (box, body, cls = '') => `<svg class="${cls}" viewBox="${box}" aria-hidden="true" focusable="false">${body}</svg>`;
+const ICONS = {
+  lobby: '<path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-5h4v5"/>', dama: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  color: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M12 12h.01"/>', slot: '<rect x="3" y="5" width="15" height="14" rx="2"/><path d="M8 5v14M13 5v14M21 6v6"/>',
+  unggoy: '<circle cx="12" cy="13" r="7"/><circle cx="4" cy="11" r="2.500"/><circle cx="20" cy="11" r="2.500"/><path d="M9.500 12h.01M14.500 12h.01M9.500 16q2.500 2 5 0"/>',
+  bingo: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  lucky9: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8l3 4-3 4-3-4z"/>', wallet: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.500h4.500a2 2 0 0 1 0 4H9"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  leaderboard: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3a4 4 0 0 0 4 4M17 6h4a4 4 0 0 1-4 4M12 14v6M8 20h8"/>',
+  wheel: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600 5.600 18.400"/>', hilo: '<path d="M12 3l5 6H7zM12 21l-5-6h10z"/>',
+  settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+};
+const icon = (id) => svg('0 0 24 24', ICONS[id], 'ic');
+const cube = (x, y, fill, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect x="-34" y="-34" width="68" height="68" rx="14" fill="${fill}" stroke="#1d1238" stroke-width="4"/><g fill="#1d1238"><circle cx="-15" cy="-15" r="6"/><circle r="6"/><circle cx="15" cy="15" r="6"/></g></g>`;
+const disc = (x, y, fill) => `<ellipse cx="${x}" cy="${y + 8}" rx="38" ry="22" fill="#0d0824"/><ellipse cx="${x}" cy="${y}" rx="38" ry="22" fill="${fill}" stroke="#fff6e0" stroke-width="3"/><ellipse cx="${x}" cy="${y}" rx="20" ry="11" fill="none" stroke="#fff6e0" stroke-width="3"/>`;
+const SEVEN = '<path d="M14 12h36v9L34 54H21l16-31H14z" fill="#e0243f" stroke="#1d1238" stroke-width="3" stroke-linejoin="round"/>';
+const SYMBOL_ART = {
+  '🍒': '<path d="M20 42C22 24 32 14 48 10C44 22 44 30 44 40" fill="none" stroke="#2f8f4e" stroke-width="4"/><g fill="#e0243f" stroke="#1d1238" stroke-width="3"><circle cx="19" cy="45" r="12"/><circle cx="44" cy="45" r="12"/></g>',
+  '🍋': '<path d="M8 36C14 16 40 10 54 20C60 24 60 30 56 34C50 52 24 58 12 46C6 44 6 40 8 36Z" fill="#ffd93b" stroke="#1d1238" stroke-width="3"/>',
+  '🔔': '<path d="M32 8c-12 0-16 10-16 22 0 8-6 12-8 16h48c-2-4-8-8-8-16 0-12-4-22-16-22z" fill="#ffc233" stroke="#1d1238" stroke-width="3"/><circle cx="32" cy="52" r="6" fill="#1d1238"/>',
+  '⭐': '<path d="m32 6 8 17 18 2-13 13 4 19-17-10-17 10 4-19L6 25l18-2z" fill="#ff8ad1" stroke="#1d1238" stroke-width="3" stroke-linejoin="round"/>',
+  '💎': '<path d="M18 12h28l12 16-26 28L6 28z" fill="#5ad7ff" stroke="#1d1238" stroke-width="3" stroke-linejoin="round"/><path d="M6 28h52M24 28l8 28 8-28-8-16z" fill="none" stroke="#1d1238" stroke-width="2"/>',
+  '7️⃣': SEVEN,
+};
+const symbol = (id) => svg('0 0 64 64', SYMBOL_ART[id]);
+const playCard = (x, turn, label, ink) => `<g transform="translate(${x} 62) rotate(${turn})"><rect x="-30" y="-44" width="60" height="88" rx="8" fill="#fffdf6" stroke="#1d1238" stroke-width="3"/><text y="15" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="44" fill="${ink}">${label}</text></g>`;
+const BOOTH_ART = {
+  wheel: svg('0 0 160 120', '<g stroke="#1d1238" stroke-width="3"><circle cx="80" cy="64" r="46" fill="#ffc233"/><path d="M80 64V18A46 46 0 0 1 126 64Z" fill="#ff4d5e"/><path d="M80 64V110A46 46 0 0 1 34 64Z" fill="#ff4d5e"/><circle cx="80" cy="64" r="9" fill="#fff6e0"/></g><path d="M70 4h20l-10 20z" fill="#2fd4c0" stroke="#1d1238" stroke-width="3" stroke-linejoin="round"/>'),
+  hilo: svg('0 0 160 120', playCard(58, -12, 'A', '#1d1238') + playCard(102, 12, 'K', '#d3152f')),
+  color: svg('0 0 300 120', cube(70, 62, '#ff5a5f', -12) + cube(150, 56, '#ffd93b', 9) + cube(230, 64, '#2fd4c0', -5)),
+  dama: svg('0 0 160 120', disc(56, 72, '#ef3b50') + disc(104, 50, '#2b2247')),
+  slot: svg('0 0 160 120', [14, 62, 110].map((x) => `<rect x="${x - 4}" y="24" width="44" height="72" rx="8" fill="#fffaf0" stroke="#ffc233" stroke-width="3"/><g transform="translate(${x - 1} 40) scale(.6)">${SEVEN}</g>`).join('')),
+  unggoy: svg('0 0 160 120', '<g stroke="#1d1238" stroke-width="3"><circle cx="40" cy="55" r="17" fill="#a4622d"/><circle cx="120" cy="55" r="17" fill="#a4622d"/><circle cx="80" cy="62" r="44" fill="#a4622d"/><path d="M80 40c-8-14-34-8-30 12 2 8 6 8 6 16-4 30 52 30 48 0 0-8 4-8 6-16 4-20-22-26-30-12z" fill="#ffdcb4"/></g><g fill="#1d1238"><circle cx="66" cy="54" r="5"/><circle cx="94" cy="54" r="5"/></g><path d="M64 78q16 14 32 0" fill="none" stroke="#1d1238" stroke-width="4" stroke-linecap="round"/>'),
+  bingo: svg('0 0 160 120', '<g transform="translate(42 68)"><circle r="30" fill="#ff5a5f" stroke="#1d1238" stroke-width="3"/><circle r="18" fill="#fffaf0"/><text y="8" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="22" fill="#1d1238">7</text></g><g transform="translate(80 48)"><circle r="30" fill="#ffc233" stroke="#1d1238" stroke-width="3"/><circle r="18" fill="#fffaf0"/><text y="8" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="22" fill="#1d1238">22</text></g><g transform="translate(118 70)"><circle r="30" fill="#2fd4c0" stroke="#1d1238" stroke-width="3"/><circle r="18" fill="#fffaf0"/><text y="8" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="22" fill="#1d1238">65</text></g>'),
+  lucky9: svg('0 0 160 120', playCard(58, -12, '4', '#1d1238') + playCard(102, 12, '5', '#d3152f')),
+};
+
+/* ───────── Playing cards, drawn as SVG (standard 52-card faces) ───────── */
+const SUITS = {
+  '♥': 'M0 9C-4 5-10 1-10-4c0-6 8-7 10-2 2-5 10-4 10 2 0 5-6 9-10 13z',
+  '♦': 'M0-10 8 0 0 10-8 0z',
+  '♠': 'M0-10C4-5 10-2 10 3c0 6-7 6-9 2 0 3 1 4 3 5h-8c2-1 3-2 3-5-2 4-9 4-9-2 0-5 6-8 10-13z',
+  '♣': 'M0-10a4.600 4.600 0 0 1 3.500 7.600A4.600 4.600 0 1 1 1.200 4.500c.2 3 1 4.500 2.800 5.500h-8c1.800-1 2.600-2.500 2.800-5.500a4.600 4.600 0 1 1-2.300-6.900A4.600 4.600 0 0 1 0-10z',
+};
+const SUIT_NAMES = { '♥': 'hearts', '♦': 'diamonds', '♠': 'spades', '♣': 'clubs' };
+// Pip positions [x, y] on a 100×140 card, as on a printed deck.
+const [L, M, R] = [31, 50, 69];
+const PIPS = {
+  2: [[M, 30], [M, 110]], 3: [[M, 30], [M, 70], [M, 110]],
+  4: [[L, 30], [R, 30], [L, 110], [R, 110]], 5: [[L, 30], [R, 30], [M, 70], [L, 110], [R, 110]],
+  6: [[L, 30], [R, 30], [L, 70], [R, 70], [L, 110], [R, 110]],
+  7: [[L, 30], [R, 30], [M, 50], [L, 70], [R, 70], [L, 110], [R, 110]],
+  8: [[L, 30], [R, 30], [M, 50], [L, 70], [R, 70], [M, 90], [L, 110], [R, 110]],
+  9: [[L, 28], [R, 28], [L, 56], [R, 56], [M, 70], [L, 84], [R, 84], [L, 112], [R, 112]],
+  10: [[L, 28], [R, 28], [M, 42], [L, 56], [R, 56], [L, 84], [R, 84], [M, 98], [L, 112], [R, 112]],
+};
+const pip = (suit, x, y, scale, flip = y > 72) => `<path d="${SUITS[suit]}" transform="translate(${x} ${y}) scale(${scale})${flip ? ' rotate(180)' : ''}"/>`;
+/** Half of a court card; it is drawn twice so the figure reads from both ends. */
+function courtHalf(rank, suit, ink) {
+  const hat = {
+    K: '<path d="M37 34V21l7 6 6-10 6 10 7-6v13z" fill="#f2b92c"/>',
+    Q: '<path d="M38 34c0-8 4-13 12-13s12 5 12 13z" fill="#f2b92c"/><circle cx="50" cy="19" r="3.500" fill="#f2b92c"/>',
+    J: '<path d="M37 34c1-10 9-14 20-11l8-6-3 11 1 6z" fill="#2a5db0"/>',
+  }[rank];
+  const hair = rank === 'Q' ? '<path d="M39 34c-6 8-5 20-1 24h24c4-4 5-16-1-24z" fill="#6b3b1f"/>' : '<path d="M39 34h22v14H39z" fill="#e0a526"/>';
+  const beard = rank === 'K' ? '<path d="M42 46c1 10 15 10 16 0l-4 3h-8z" fill="#e0a526"/>' : '';
+  return `<g stroke="#1d1238" stroke-width="1" stroke-linejoin="round">
+    <path d="M24 70c2-13 11-17 26-17s24 4 26 17z" fill="${ink}"/><path d="M40 55l10 15 10-15z" fill="#f2b92c"/><path d="M31 70l7-13M69 70l-7-13" stroke="#2a5db0" stroke-width="4"/>
+    ${hair}<ellipse cx="50" cy="42" rx="9" ry="11" fill="#ffdcb4"/>${beard}${hat}
+    <path d="M46 40h2M53 40h2M47 48q3 2 6 0" fill="none"/></g><g fill="${ink}">${pip(suit, 32, 30, 0.55, false)}</g>`;
+}
+function cardSvg(c) {
+  if (!c) {
+    return svg('0 0 100 140', `<rect x="1" y="1" width="98" height="138" rx="8" fill="#fffdf6" stroke="#8d8676"/><svg x="7" y="7" width="86" height="126" viewBox="7 7 86 126"><rect x="7" y="7" width="86" height="126" fill="#b3203a"/>
+      <path d="${Array.from({ length: 14 }, (_, i) => `M7 ${7 + i * 18 - 90}l86 86M93 ${7 + i * 18 - 90}l-86 86`).join('')}" stroke="#f2b92c" stroke-width="1" opacity=".55"/></svg>
+      <rect x="7" y="7" width="86" height="126" rx="4" fill="none" stroke="#fffdf6" stroke-width="3"/><ellipse cx="50" cy="70" rx="24" ry="30" fill="#b3203a" stroke="#f2b92c" stroke-width="2.500"/>
+      <g fill="#f2b92c">${pip('♠', 50, 70, 1.6, false)}</g>`, 'playing');
+  }
+  const ink = c.s === '♥' || c.s === '♦' ? '#c8102e' : '#141019';
+  const corner = `<text x="11" y="21" text-anchor="middle" font-size="${c.r === '10' ? 15 : 18}" font-weight="700" font-family="Georgia,'Times New Roman',serif">${c.r}</text>${pip(c.s, 11, 31, 0.6, false)}`;
+  let centre;
+  if (c.r === 'A') centre = pip(c.s, 50, 70, c.s === '♠' ? 3 : 2.4, false);
+  else if (PIPS[c.r]) centre = PIPS[c.r].map(([x, y]) => pip(c.s, x, y, 0.9)).join('');
+  else {
+    const half = courtHalf(c.r, c.s, ink);
+    centre = `<rect x="22" y="15" width="56" height="110" fill="#fbeec4"/>${half}<g transform="rotate(180 50 70)">${half}</g><path d="M22 70h56" stroke="#1d1238"/><rect x="22" y="15" width="56" height="110" fill="none" stroke="${ink}" stroke-width="1.500"/>`;
+  }
+  return `<svg class="playing" viewBox="0 0 100 140" role="img" aria-label="${c.r} of ${SUIT_NAMES[c.s]}"><rect x="1" y="1" width="98" height="138" rx="8" fill="#fffdf6" stroke="#8d8676"/>
+    <g fill="${ink}">${corner}<g transform="rotate(180 50 70)">${corner}</g>${centre}</g></svg>`;
+}
+
+/* ───────── Layout & routing ───────── */
+const NAV = [
+  ['lobby', 'Lobby'], ['dama', 'Dama'], ['color', 'Color Game'], ['slot', 'Slots'], ['lucky9', 'Lucky 9'], ['unggoy', 'Unggoy-unggoyan'], ['bingo', 'Bingo'], ['wheel', 'Perya Wheel'], ['hilo', 'Hi-Lo'],
+  ['wallet', 'Wallet'], ['profile', 'Profile'], ['history', 'History'], ['leaderboard', 'Leaderboard'], ['settings', 'Settings'],
+];
+const MOBILE = ['lobby', 'wallet', 'history', 'leaderboard'];
+const link = ([id, label]) => `<a class="navlink" href="#${id}" ${state.route === id ? 'aria-current="page"' : ''}>${icon(id)}${label}</a>`;
+
+function shell() {
+  $('#app').innerHTML = `
+    <aside id="sidebar"><p class="brand">Coin Arcade</p><nav aria-label="Main">${NAV.map(link).join('')}</nav></aside>
+    <div id="shell">
+      <div class="bunting" aria-hidden="true"></div>
+      <header class="flex items-center justify-between gap-2 px-4 pt-3">
+        <p class="brand topbrand">Coin Arcade</p>
+        <a href="#wallet" class="chip" style="color:inherit;text-decoration:none"><span class="coin"></span><span data-balance>${fmt(state.me.balance)}</span> <span class="small muted">virtual coins</span></a>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+    <nav id="bottomnav" aria-label="Mobile">
+      ${NAV.filter((n) => MOBILE.includes(n[0])).map(([id, l]) => `<a href="#${id}" ${state.route === id ? 'aria-current="page"' : ''}>${icon(id)}${l === 'Leaderboard' ? 'Ranks' : l}</a>`).join('')}
+      <button id="menuBtn">${icon('menu')}Menu</button>
+    </nav>`;
+  $('#menuBtn').onclick = () => { $('#moreNav').innerHTML = NAV.map(link).join(''); $('#more').showModal(); };
+}
+
+const go = (route) => { if (location.hash === `#${route}`) render(); else location.hash = route; };
+const every = (ms, fn) => state.timers.push(setInterval(fn, ms));
+
+async function render() {
+  const view = ++state.view;
+  state.timers.forEach(clearInterval); state.timers = [];
+  $('#more').close();
+  if ($('#dlg').open) $('#dlg').close();
+  let route = location.hash.slice(1) || (state.me ? 'lobby' : 'welcome');
+  if (!state.me && !['welcome', 'login', 'register'].includes(route)) route = 'login';
+  if (state.me && !NAV.some((n) => n[0] === route)) route = 'lobby';
+  state.route = route;
+  if (!state.me) return route === 'welcome' ? welcome() : authScreen(route);
+  shell();
+  const main = $('#main');
+  main.innerHTML = '<div class="spinner" role="status" aria-label="Loading"></div>';
+  try {
+    await refreshMe();
+    if (view !== state.view) return;
+    setBalance(state.me.balance);
+    const el = document.createElement('div');
+    await screens[route](el, view);
+    if (view === state.view) main.replaceChildren(el);
+  } catch (e) {
+    if (view !== state.view || !state.me) return;
+    main.innerHTML = `<div class="card"><h2>Couldn't load this page</h2><p class="muted">${esc(e.message)}</p><button class="btn primary" id="retry">Try again</button></div>`;
+    $('#retry').onclick = render;
+  }
+}
+
+/* ───────── Public screens ───────── */
+function welcome() {
+  $('#app').innerHTML = `<div class="bunting" aria-hidden="true"></div><main class="mx-auto max-w-2xl px-4 py-10 text-center">
+    <div class="marquee"><h1>COIN<br>ARCADE</h1></div>
+    <p class="mt-3">Perya night on your phone: Color Game, Perya Wheel, Slots, Lucky 9, Hi-Lo, Bingo, Dama and more, with one account and one wallet.</p>
+    <div class="flex justify-center gap-3 my-3"><a class="btn primary" href="#register">Create account</a><a class="btn" href="#login">Log in</a></div>
+    <p class="small muted mt-3">For fun only. Coins are virtual: they cannot be bought, cashed out or exchanged for money or prizes.</p>
+  </main>`;
+}
+
+function authScreen(mode) {
+  const reg = mode === 'register';
+  $('#app').innerHTML = `<main class="mx-auto max-w-sm px-4 py-10">
+    <a href="#welcome" class="brand" style="text-decoration:none">Coin Arcade</a>
+    <form class="card mt-3" id="authForm" novalidate>
+      <h1>${reg ? 'Create account' : 'Log in'}</h1>
+      <p class="muted small">${reg ? 'You start with 1,000 virtual coins.' : 'Welcome back.'}</p>
+      <label class="small" for="u">Username</label><input id="u" autocomplete="username" maxlength="20" required>
+      <label class="small mt-3 block" for="p">Password ${reg ? '(8 characters or more)' : ''}</label>
+      <input id="p" type="password" maxlength="100" autocomplete="${reg ? 'new-password' : 'current-password'}" required>
+      <p class="bad small mt-2" id="err" role="alert"></p>
+      <button class="btn primary w-full" id="go">${reg ? 'Sign up' : 'Log in'}</button>
+      <p class="small muted mt-3">${reg ? 'Have an account? <a class="accent" href="#login">Log in</a>' : 'New here? <a class="accent" href="#register">Create an account</a>'}</p>
+    </form></main>`;
+  $('#authForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const btn = $('#go'); btn.disabled = true; $('#err').textContent = '';
+    try {
+      state.csrf = (await api(reg ? 'register' : 'login', { username: $('#u').value.trim(), password: $('#p').value })).csrf;
+      await refreshMe();
+      go('lobby');
+    } catch (e) { $('#err').textContent = e.message; btn.disabled = false; }
+  };
+}
+
+/* ───────── Shared pieces ───────── */
+const stakeInput = (min, max) => `<label class="small muted" for="stake">Stake (${min}–${max} virtual coins)</label>
+  <div class="flex gap-2"><input id="stake" type="number" inputmode="numeric" min="${min}" max="${max}" step="10" value="${min}">
+  <button type="button" class="btn" data-stake="50">50</button><button type="button" class="btn" data-stake="100">100</button></div>`;
+const bindStake = (el) => $$('[data-stake]', el).forEach((b) => (b.onclick = () => ($('#stake', el).value = b.dataset.stake)));
+function readStake(el, rules) {
+  const n = Number($('#stake', el).value);
+  if (!Number.isInteger(n) || n < rules.min || n > rules.max) throw new Error(`Stake must be ${rules.min}–${rules.max}.`);
+  if (n > state.me.balance) throw new Error('Not enough coins. Claim your daily reward in the Wallet.');
+  return n;
+}
+function pager(el, data, load) {
+  const box = document.createElement('div');
+  box.className = 'flex justify-between items-center gap-2 mt-3';
+  box.innerHTML = `<button class="btn" ${data.page <= 1 ? 'disabled' : ''}>← Newer</button><span class="small muted">Page ${data.page}</span><button class="btn" ${data.hasMore ? '' : 'disabled'}>Next →</button>`;
+  const [prev, next] = $$('button', box);
+  prev.onclick = () => busy(prev, () => load(data.page - 1));
+  next.onclick = () => busy(next, () => load(data.page + 1));
+  el.append(box);
+}
+/** Paginated table used by wallet, history and leaderboard. */
+async function table(el, endpoint, head, row, empty) {
+  const load = async (page) => {
+    const data = await api(`${endpoint}?page=${page}`);
+    el.innerHTML = data.rows.length
+      ? `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${data.rows.map((r, i) => `<tr>${row(r, i, data).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : `<p class="muted">${empty}</p>`;
+    pager(el, data, load);
+  };
+  await load(1);
+}
+const GAME_NAMES = { slot: 'Slots', color: 'Color Game', lucky9: 'Lucky 9', dama: 'Dama', unggoy: 'Unggoy-unggoyan', bingo: 'Bingo', wheel: 'Perya Wheel', hilo: 'Hi-Lo' };
+
+/* ───────── Screens ───────── */
+const screens = {
+  async lobby(el) {
+    const booth = (id, name, text, color, cls = '') => `<a class="booth ${cls}" style="--c:${color}" href="#${id}"><div class="awning"></div>${BOOTH_ART[id]}<div><h2>${name}</h2><p>${text}</p></div></a>`;
+    el.innerHTML = `<h1>Pick your game</h1><p class="muted">Hi, ${esc(state.me.user.username)}. Everything here is played with virtual coins.</p>
+      <div class="booths">
+        ${booth('color', 'Color Game', 'Three dice, six colors. Bet before the timer runs out.', '#ff4d5e', 'wide')}
+        ${booth('dama', 'Dama', 'Two players, one phone. No coins.', '#2fa4ff')}
+        ${booth('lucky9', 'Lucky 9', 'Get closer to 9 than the dealer.', '#12a58d')}
+        ${booth('slot', 'Slot Machine', 'Match three across the reels.', '#e8920c')}
+        ${booth('wheel', 'Perya Wheel', 'One spin. Land on 10× if you are lucky.', '#ff8ad1')}
+        ${booth('hilo', 'Hi-Lo', 'Higher or lower? Build a streak, then cash out.', '#2fa4ff')}
+        ${booth('unggoy', 'Unggoy-unggoyan', 'Drop your pairs. Do not be left with the unggoy.', '#c05bd6')}
+        ${booth('bingo', 'Perya Bingo', 'First line wins. You against three computer cards.', '#3fbf5f', 'wide')}
+      </div>
+      <p class="soon">More games are coming soon.</p>`;
+  },
+
+  async dama(el, view) {
+    el.innerHTML = `<h1>Dama</h1><p class="muted">Local two-player on this device · no coins</p>
+      <div class="card"><p id="status" class="text-center" aria-live="polite"></p><div id="board" class="board" role="grid" aria-label="Dama board"></div>
+      <div class="flex justify-center gap-2 mt-3 flex-wrap"><button class="btn primary" id="new">New game</button><button class="btn" id="undoSel">Clear selection</button><button class="btn danger" id="resign">Resign (current turn)</button></div></div>
+      <div class="card small"><h2>Rules (Filipino Dama)</h2><ul class="list-disc pl-5"><li>Red moves first. Pieces move one square diagonally forward.</li><li>Capture by jumping diagonally, forward or backward. Capturing is required, and you must take the path that captures the most pieces. For multiple jumps, tap each landing square.</li><li>A piece that ends its move on the far row becomes a Dama (♛), which moves and captures any distance diagonally.</li><li>You win when your opponent has no legal move. 40 Dama-only moves in a row without a capture is a draw.</li></ul></div>`;
+    let game = (await api('dama')).game, sel = null, steps = [], sending = false;
+
+    // Only moves supplied by the server can be chosen; the server validates again on submit.
+    const candidates = () => (game?.moves || []).filter((m) => m.from === sel && steps.every((s, i) => m.path[i] === s));
+    function draw() {
+      const board = $('#board', el), status = $('#status', el);
+      $('#resign', el).disabled = !game || !!game.winner;
+      $('#undoSel', el).disabled = sel === null;
+      if (!game) { status.textContent = 'No game yet. Press “New game” to start.'; board.innerHTML = ''; board.hidden = true; return; }
+      board.hidden = false;
+      const name = { r: 'Red', b: 'Black' };
+      status.innerHTML = game.winner ? `<b class="accent">${game.winner === 'draw' ? 'Draw!' : `${name[game.winner]} wins!`}</b>`
+        : `<b>${name[game.turn]}</b> to move${game.moves[0]?.captures.length ? ' — you must capture' : ''}`;
+      const view_ = [...game.board];
+      if (sel !== null && steps.length) { view_[steps[steps.length - 1]] = view_[sel]; view_[sel] = null; }
+      const at = steps.length ? steps[steps.length - 1] : sel;
+      const targets = new Set(sel === null ? [] : candidates().map((m) => m.path[steps.length]));
+      const movable = new Set((game.moves || []).map((m) => m.from));
+      board.innerHTML = view_.map((p, i) => {
+        const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
+        const cls = ['sq', dark && 'dark', at === i && 'sel', targets.has(i) && 'target', (game.last?.from === i || game.last?.path.includes(i)) && 'last'].filter(Boolean).join(' ');
+        const label = `Row ${Math.floor(i / 8) + 1} column ${(i % 8) + 1}${p ? `, ${p.toLowerCase() === 'r' ? 'red' : 'black'} ${p === p.toUpperCase() ? 'dama' : 'piece'}` : ''}${targets.has(i) ? ', legal destination' : ''}`;
+        return `<button class="${cls}" data-i="${i}" aria-label="${label}" ${dark ? '' : 'tabindex="-1"'}>${p ? `<span class="piece ${p.toLowerCase()} ${sel === null && movable.has(i) ? 'movable' : ''}">${p === p.toUpperCase() ? '♛' : ''}</span>` : ''}</button>`;
+      }).join('');
+    }
+    async function submit(payload) {
+      sending = true;
+      try { game = (await api('dama/move', { gameId: game.id, version: game.version, ...payload })).game; beep(game.winner ? 880 : 330); }
+      catch (e) { toast(e.message, 'bad'); game = (await api('dama')).game; }
+      finally { sel = null; steps = []; sending = false; draw(); }
+    }
+    $('#board', el).onclick = async (ev) => {
+      const sq = ev.target.closest('.sq');
+      if (!sq || !game || game.winner || sending) return;
+      const i = Number(sq.dataset.i);
+      const next = sel === null ? [] : candidates().filter((m) => m.path[steps.length] === i);
+      if (next.length) {
+        steps.push(i); beep(520, 50);
+        if (next.some((m) => m.path.length === steps.length)) await submit({ from: sel, path: steps });
+        else draw();
+      } else if (game.moves.some((m) => m.from === i)) { sel = i; steps = []; draw(); }
+      else { toast(sel === null ? 'That piece cannot move now.' : 'Not a legal destination.'); }
+    };
+    $('#undoSel', el).onclick = () => { sel = null; steps = []; draw(); };
+    $('#new', el).onclick = (ev) => busy(ev.target, async () => {
+      if (game && !game.winner && !(await confirmBox('Discard the current game and start a new one?'))) return;
+      if (view !== state.view) return;
+      game = (await api('dama/new', {})).game; sel = null; steps = []; draw();
+    });
+    $('#resign', el).onclick = async () => {
+      if (await confirmBox('Resign the game for the side whose turn it is?')) { if (view === state.view) await submit({ resign: true }); }
+    };
+    draw();
+  },
+
+  async color(el, view) {
+    const R = state.rules.color;
+    el.innerHTML = `<h1>Color Game</h1><p class="muted">Three color dice roll every ${R.cycleSeconds} seconds. Virtual coins only.</p>
+      <div class="card small"><h2>Rules and payout</h2><p>Choose a color and stake while betting is open (${R.betSeconds}s). One bet per color per round; bets cannot be cancelled.</p>
+        <p>Your color on 1 die returns <b>2×</b> your stake, on 2 dice <b>3×</b>, on 3 dice <b>4×</b> (stake included). No match: you lose the stake. On average a bet returns about 92.1% of the stake. Every roll is random; past results predict nothing.</p></div>
+      <div class="card text-center"><p id="phase" class="chip">Loading…</p><div id="dice" class="flex justify-center gap-3 my-3"></div><p class="small muted" id="hash" style="word-break:break-all"></p></div>
+      <div class="card"><div class="grid grid-cols-3 gap-2 mb-3" role="group" aria-label="Colors">${R.colors.map((c) => `<button class="swatch c-${c}" data-c="${c}" aria-pressed="false">${c}</button>`).join('')}</div>
+        ${stakeInput(R.min, R.max)}<button class="btn primary w-full mt-3" id="bet" disabled>Choose a color</button><div id="mine" class="small mt-3"></div></div>
+      <div class="card"><h2>Recent rounds</h2><div id="past"></div></div>`;
+    bindStake(el);
+    let s = null, choice = null, got = 0, loading = false, lastRevealed = null;
+
+    function draw() {
+      if (!s) return;
+      const elapsed = Date.now() - got;
+      const toClose = Math.max(0, s.msToClose - elapsed), open = s.open && toClose > 0;
+      const toNext = Math.max(0, s.msToNext - elapsed);
+      $('#phase', el).textContent = open ? `Betting closes in ${Math.ceil(toClose / 1000)}s` : `Next round in ${Math.ceil(toNext / 1000)}s`;
+      $('#dice', el).innerHTML = [0, 1, 2].map((i) => s.result ? `<div class="die c-${s.result.dice[i]}" aria-label="${s.result.dice[i]}">${s.result.dice[i]}</div>` : '<div class="die" style="color:var(--muted)" aria-label="hidden">?</div>').join('');
+      const taken = new Set(s.myBets.map((b) => b.color));
+      $$('.swatch', el).forEach((b) => { b.disabled = !open || taken.has(b.dataset.c); const on = choice === b.dataset.c; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+      const bet = $('#bet', el), ready = open && choice && !taken.has(choice);
+      if (!bet.dataset.busy) { bet.disabled = !ready; bet.textContent = !open ? 'Betting closed' : ready ? `Bet on ${choice}` : 'Choose a color'; }
+      $('#mine', el).innerHTML = s.myBets.length ? '<b>Your bets this round</b>' + s.myBets.map((b) => `<div><span class="dot c-${b.color}"></span>${b.color}: ${fmt(b.stake)} ${b.settled ? `→ ${b.payout ? `<span class="good">won ${fmt(b.payout)}</span>` : '<span class="bad">lost</span>'}` : '<span class="muted">waiting</span>'}</div>`).join('') : '<span class="muted">No bet this round yet.</span>';
+    }
+    async function load() {
+      if (loading) return;
+      loading = true;
+      try {
+        const data = await api('color/state');
+        if (view !== state.view) return;
+        s = data; got = Date.now(); setBalance(s.balance);
+        if (s.result && lastRevealed !== s.roundId) { if (lastRevealed !== null) beep(700, 200); lastRevealed = s.roundId; }
+        $('#hash', el).textContent = s.result ? `Seed: ${s.result.seed} (SHA-256 matches the round hash ${s.hash})` : `Round hash (published before betting): ${s.hash}`;
+        $('#past', el).innerHTML = s.history.length ? s.history.map((h) => `<div class="small mb-1">${h.dice.map((d) => `<span class="dot c-${d}" title="${d}"></span>`).join('')}<span class="muted">${h.dice.join(' · ')}</span></div>`).join('') : '<p class="muted">No finished rounds yet.</p>';
+        draw();
+      } catch (e) { if (view === state.view) $('#phase', el).textContent = e.message; }
+      finally { loading = false; }
+    }
+    $$('.swatch', el).forEach((b) => (b.onclick = () => { choice = b.dataset.c; draw(); }));
+    const bet = $('#bet', el);
+    bet.onclick = () => busy(bet, async () => {
+      bet.dataset.busy = '1';
+      try {
+        const stake = readStake(el, R), color = choice, roundId = s.roundId;
+        if (!(await confirmBox(`Bet ${stake} virtual coins on ${color}? Bets cannot be cancelled.`))) return;
+        setBalance((await api('color/bet', { stake, color, roundId, requestId: uid() })).balance);
+        toast('Bet placed.', 'good'); beep(520); choice = null;
+        await load();
+      } finally { delete bet.dataset.busy; draw(); }
+    });
+    await load();
+    let ticks = 0;
+    every(500, () => {
+      draw(); ticks++;
+      const elapsed = Date.now() - got;
+      const boundary = s && ((s.open && elapsed >= s.msToClose) || elapsed >= s.msToNext);
+      const unsettled = s && !s.open && s.myBets.some((b) => !b.settled);
+      if (boundary || ((unsettled || !s) && ticks % 4 === 0) || ticks % 20 === 0) load();
+    });
+  },
+
+  async unggoy(el, view) {
+    el.innerHTML = `<h1>Unggoy-unggoyan</h1><p class="muted">Also called sunggo-sunggo. You against the computer, no coins.</p>
+      <div class="card felt text-center"><div id="others"></div><p id="msg" class="my-3" aria-live="polite"></p><h2>Your cards</h2><div class="hand" id="mine"></div></div>
+      <div class="card"><label class="small muted" for="opp">Computer opponents</label>
+        <div class="flex gap-2"><select id="opp"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select><button class="btn primary" id="new">New game</button></div>
+        <div id="log" class="small mt-3"></div></div>
+      <div class="card small"><h2>How to play</h2><ul class="list-disc pl-5"><li>One card is set aside face down and nobody knows what it is. The rest are dealt out.</li><li>Everyone drops their pairs of the same rank (9 and 9, king and king).</li><li>On your turn, pick one face-down card from the next player. If it pairs with yours, both are dropped.</li><li>Empty your hand and you are safe. Whoever is left holding the card with no pair is the unggoy and loses.</li></ul></div>`;
+    let game = (await api('unggoy')).game, sending = false, shown = null;
+    const who = (i) => (i === 0 ? 'You' : `Computer ${i}`);
+    const cardName = (c) => `${c.r}${c.s}`;
+    const line = (e) => `${who(e.who)} drew ${e.who === 0 || e.from === 0 ? cardName(e.card) : 'a card'} from ${e.from === 0 ? 'you' : who(e.from)}${e.pair ? ` and dropped a pair of ${e.pair}s` : ''}.`;
+
+    function draw() {
+      const others = $('#others', el), mine = $('#mine', el), msg = $('#msg', el);
+      if (!game) { others.innerHTML = ''; mine.innerHTML = ''; msg.textContent = 'Press New game to deal.'; return; }
+      others.innerHTML = game.counts.slice(1).map((n, k) => {
+        const i = k + 1, pick = game.target === i && !sending;
+        return `<div class="seat ${pick ? 'pick' : ''}"><h2>${who(i)} <span class="small">${n ? `${n} card${n > 1 ? 's' : ''}` : 'safe'}</span></h2>
+          <div class="fan">${Array.from({ length: n }, (_, x) => pick ? `<button data-x="${x}" aria-label="Draw card ${x + 1} of ${n} from ${who(i)}">${cardSvg(null)}</button>` : `<span>${cardSvg(null)}</span>`).join('')}</div></div>`;
+      }).join('');
+      mine.innerHTML = game.hand.map(cardSvg).join('') || '<p>No cards left. You are safe!</p>';
+      msg.innerHTML = game.done
+        ? (game.loser === 0 ? '<b class="bad">You are the unggoy!</b>' : `<b class="good">You are safe! ${who(game.loser)} is the unggoy.</b>`) + ` <span class="small">The hidden card was ${cardName(game.hidden)}.</span>`
+        : sending ? 'Computers are drawing…' : `<b>Your turn.</b> Pick a card from ${who(game.target)}. Pairs dropped: ${game.pairs}`;
+    }
+    const writeLog = (events) => ($('#log', el).innerHTML = events.slice(-8).reverse().map((e) => `<div>${line(e)}</div>`).join(''));
+
+    el.addEventListener('click', async (ev) => {
+      const pick = ev.target.closest('[data-x]');
+      if (!pick || sending) return;
+      sending = true;
+      $$('[data-x]', el).forEach((b) => (b.disabled = true));
+      try {
+        const next = (await api('unggoy/draw', { gameId: game.id, version: game.version, index: Number(pick.dataset.x) })).game;
+        const events = next.events;
+        for (let n = 1; n <= events.length && view === state.view; n++) {
+          writeLog(events.slice(0, n));
+          $('#msg', el).textContent = line(events[n - 1]);
+          beep(events[n - 1].pair ? 700 : 300, 60);
+          if (!reducedMotion()) await new Promise((r) => setTimeout(r, events.length > 12 ? 250 : 800));
+        }
+        game = next;
+      } catch (e) { toast(e.message, 'bad'); game = (await api('unggoy').catch(() => ({ game }))).game; }
+      finally { sending = false; draw(); }
+    });
+    $('#new', el).onclick = (ev) => busy(ev.target, async () => {
+      if (sending) return;
+      if (game && !game.done && !(await confirmBox('Discard the current game and deal a new one?'))) return;
+      if (view !== state.view) return;
+      game = (await api('unggoy/new', { opponents: Number($('#opp', el).value) })).game;
+      writeLog(game.events); draw();
+    });
+    if (game) writeLog(game.events);
+    draw();
+  },
+
+  async bingo(el, view) {
+    const R = state.rules.bingo;
+    el.innerHTML = `<h1>Perya Bingo</h1><p class="muted">You against three computer cards. Virtual coins only.</p>
+      <div class="card small"><h2>Rules and prize</h2><p>Everyone gets a card and hears the same balls. The first to complete a row, column or diagonal wins. The centre is free. Numbers are marked for you.</p>
+        <p>Winning returns <b>${R.prizeTimes}×</b> your stake. If several cards finish on the same ball, that prize is split equally. Each card has the same chance, so on average about 95% of the stake comes back.</p></div>
+      <div class="card text-center"><div id="ball" class="ball">?</div><p id="msg" aria-live="polite" class="my-3">Set your stake and play.</p><div id="you" class="bcard"></div><div id="bots" class="grid grid-cols-3 gap-2 mt-3"></div><p id="called" class="small muted mt-3"></p></div>
+      <div class="card">${stakeInput(R.min, R.max)}<button class="btn primary w-full mt-3" id="play">Play</button><button class="btn w-full mt-3" id="skip" hidden>Show result now</button></div>`;
+    bindStake(el);
+    const letter = (n) => 'BINGO'[Math.floor((n - 1) / 15)];
+    const grid = (card, hit, head) => (head ? [...'BINGO'].map((l) => `<b>${l}</b>`).join('') : '') +
+      card.map((n) => `<span class="${n === 0 || hit.has(n) ? 'on' : ''}">${n || '★'}</span>`).join('');
+    function show(game, count) {
+      const calls = game.calls.slice(0, count), hit = new Set(calls), last = calls[calls.length - 1];
+      $('#ball', el).textContent = last ? `${letter(last)}${last}` : '?';
+      $('#you', el).innerHTML = grid(game.cards[0], hit, true);
+      $('#bots', el).innerHTML = game.cards.slice(1).map((c, i) => `<div><p class="small muted">Computer ${i + 1}</p><div class="bcard mini">${grid(c, hit, false)}</div></div>`).join('');
+      $('#called', el).textContent = calls.length ? `Called (${calls.length}): ${calls.map((n) => letter(n) + n).join(', ')}` : '';
+    }
+    let pending = null, skip = false;
+    $('#skip', el).onclick = () => (skip = true);
+    $('#play', el).onclick = (ev) => busy(ev.target, async () => {
+      pending = pending || { stake: readStake(el, R), requestId: uid() };
+      let game;
+      try { game = await api('bingo/play', pending); pending = null; }
+      catch (e) {
+        if (!e.network && e.status !== 500) pending = null;
+        if (pending) $('#msg', el).textContent = 'Connection lost. Press Play to check that same game.';
+        throw e;
+      }
+      setBalance(game.balance - game.payout); // the prize appears when the draw finishes
+      skip = reducedMotion();
+      $('#skip', el).hidden = skip;
+      $('#msg', el).textContent = 'Drawing…';
+      for (let n = 1; n <= game.calls.length && view === state.view && !skip; n++) {
+        show(game, n); beep(420, 40);
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      show(game, game.calls.length);
+      $('#skip', el).hidden = true;
+      const tied = game.winners.length > 1;
+      $('#msg', el).innerHTML = game.payout ? `<b class="good">BINGO! You win ${fmt(game.payout)} coins${tied ? ' (prize shared)' : ''}.</b>`
+        : `<b class="bad">Computer ${game.winners.join(' and ')} got bingo. You lost ${fmt(game.stake)}.</b>`;
+      setBalance(game.balance); beep(game.payout ? 880 : 200, 250);
+    });
+  },
+
+  async slot(el) {
+    const R = state.rules.slot, ids = R.symbols.map((x) => x.id);
+    el.innerHTML = `<h1>Slot Machine</h1><p class="muted">Virtual coins only.</p>
+      <div class="card"><div class="reels" aria-label="Reels">${[0, 1, 2].map((i) => `<div class="reel">${symbol(ids[i])}</div>`).join('')}</div>
+        <p id="result" class="text-center mt-3" aria-live="polite">Set your stake and spin.</p>${stakeInput(R.min, R.max)}<button class="btn primary w-full mt-3" id="spin">SPIN</button></div>
+      <div class="card"><h2>Prizes (total returned, × stake)</h2><table><tbody>${[...R.symbols].reverse().map((x) => `<tr><td aria-label="three ${x.id}">${symbol(x.id).repeat(3)}</td><td>${x.triple}×</td></tr>`).join('')}<tr><td>Exactly two cherries, any reels</td><td>${R.twoCherries}×</td></tr><tr><td>Anything else</td><td>0</td></tr></tbody></table>
+        <p class="small muted mt-2">Long-run average return: ${(R.rtp * 100).toFixed(1)}% of stakes. Each spin is independent and random.</p></div>`;
+    bindStake(el);
+    const reels = $$('.reel', el), result = $('#result', el);
+    let pending = null; // reused after a network error, so a lost response can never charge twice
+    $('#spin', el).onclick = (ev) => busy(ev.target, async () => {
+      const stake = pending ? pending.stake : readStake(el, R);
+      pending = pending || { stake, requestId: uid() };
+      let roll;
+      if (!reducedMotion()) {
+        reels.forEach((r) => r.classList.add('rolling'));
+        roll = setInterval(() => reels.forEach((r) => (r.innerHTML = symbol(ids[Math.floor(Math.random() * ids.length)]))), 80); // cosmetic only
+      }
+      result.textContent = 'Spinning…';
+      try {
+        const [out] = await Promise.all([api('slot/spin', pending), new Promise((r) => setTimeout(r, roll ? 900 : 0))]);
+        pending = null;
+        clearInterval(roll);
+        reels.forEach((r, i) => { r.classList.remove('rolling'); r.innerHTML = symbol(out.reels[i]); r.setAttribute('aria-label', out.reels[i]); });
+        result.innerHTML = out.payout === out.stake ? '<b class="accent">Two cherries — your stake is returned.</b>' : out.payout ? `<b class="good">You won ${fmt(out.payout)} virtual coins!</b>` : `<span class="bad">No win — you lost ${fmt(out.stake)}.</span>`;
+        setBalance(out.balance); beep(out.payout ? 880 : 200, out.payout ? 250 : 100);
+      } catch (e) {
+        if (!e.network && e.status !== 500) pending = null;
+        result.textContent = pending ? 'Connection lost. Press SPIN to check that same spin.' : e.message;
+        throw e;
+      } finally { clearInterval(roll); reels.forEach((r) => r.classList.remove('rolling')); }
+    });
+  },
+
+  async lucky9(el) {
+    const R = state.rules.lucky9;
+    el.innerHTML = `<h1>Lucky 9</h1><p class="muted">You against the dealer. Virtual coins only.</p>
+      <div class="card small"><h2>Rules used in every round</h2><ul class="list-disc pl-5"><li>A fresh shuffled deck each round with only A to 10 (no J, Q or K). A = 1, the rest are face value. A hand counts only the last digit of its total.</li><li>A hand that totals 0, 10, 20 or 30 always loses.</li>
+        <li>You and the dealer get 2 cards. If either has 8 or 9, both hands are shown at once.</li><li>Otherwise you may <b>Hit</b> (exactly one more card) or <b>Stand</b>. Then the dealer draws one card on 0–5 and stands on 6–9.</li><li>Higher total wins. Win returns 2× your stake, a tie returns your stake, a loss returns nothing.</li></ul></div>
+      <div class="card felt text-center"><h2>Dealer <span id="dv"></span></h2><div class="hand" id="dealer"></div><p id="msg" class="my-3" aria-live="polite"></p><h2>You <span id="pv"></span></h2><div class="hand" id="player"></div></div>
+      <div class="card"><div id="betBox">${stakeInput(R.min, R.max)}<button class="btn primary w-full mt-3" id="deal">Deal</button></div>
+        <div id="actBox" class="grid grid-cols-2 gap-2" hidden><button class="btn primary" data-a="hit">Hit (one card)</button><button class="btn" data-a="stand">Stand</button></div></div>`;
+    bindStake(el);
+    let round = (await api('lucky9')).round;
+    // Only new or newly revealed cards are replaced, so cards already on the table do not re-animate.
+    function showHand(box, cards) {
+      cards.forEach((c, i) => {
+        const key = c ? c.r + c.s : 'back', old = box.children[i];
+        if (old?.dataset.key === key) return;
+        const t = document.createElement('template');
+        t.innerHTML = cardSvg(c).trim();
+        const node = t.content.firstChild;
+        node.dataset.key = key;
+        if (old) old.replaceWith(node); else box.append(node);
+      });
+      while (box.children.length > cards.length) box.lastChild.remove();
+    }
+    function draw() {
+      const live = round?.status === 'active';
+      $('#betBox', el).hidden = live; $('#actBox', el).hidden = !live;
+      showHand($('#dealer', el), round ? round.dealer : []);
+      showHand($('#player', el), round ? round.player : []);
+      $('#pv', el).textContent = round ? `· ${round.playerValue}` : '';
+      $('#dv', el).textContent = round && !live ? `· ${round.dealerValue}` : '';
+      $('#msg', el).innerHTML = !round ? 'Place your stake and press Deal.' : live ? `Stake ${fmt(round.stake)} — Hit or Stand?`
+        : { win: `<b class="good">You win ${fmt(round.payout)} coins!</b>`, loss: `<b class="bad">Dealer wins. You lost ${fmt(round.stake)}.</b>`, push: `<b class="accent">Tie — ${fmt(round.stake)} returned.</b>` }[round.outcome];
+    }
+    const finish = (out) => { round = out.round; setBalance(out.balance); draw(); if (round.status === 'done') beep(round.outcome === 'win' ? 880 : 250, 200); };
+    let pending = null;
+    $('#deal', el).onclick = (ev) => busy(ev.target, async () => {
+      pending = pending || { stake: readStake(el, R), requestId: uid() };
+      try { const out = await api('lucky9/deal', pending); $$('.hand', el).forEach((h) => h.replaceChildren()); finish(out); pending = null; }
+      catch (e) {
+        if (!e.network && e.status !== 500) pending = null;
+        if (e.status === 409) { round = (await api('lucky9')).round; draw(); }
+        throw e;
+      }
+    });
+    $$('[data-a]', el).forEach((b) => (b.onclick = async () => {
+      const buttons = $$('[data-a]', el);
+      buttons.forEach((x) => (x.disabled = true));
+      try { finish(await api('lucky9/action', { action: b.dataset.a, roundId: round.id })); }
+      catch (e) { toast(e.message, 'bad'); if (e.status === 409) { round = null; draw(); } }
+      finally { buttons.forEach((x) => (x.disabled = false)); }
+    }));
+    draw();
+  },
+
+  async wheel(el) {
+    const R = state.rules.wheel, n = R.slices.length, a = 360 / n;
+    const colors = { 0: '#31236b', 1: '#2fd4c0', 2: '#ffc233', 3: '#ff8ad1', 10: '#ff4d5e' };
+    const rad = (d) => ((d - 90) * Math.PI) / 180, pt = (d) => `${(150 + 146 * Math.cos(rad(d))).toFixed(1)} ${(150 + 146 * Math.sin(rad(d))).toFixed(1)}`;
+    const wheel = svg('0 0 300 300', R.slices.map((m, i) => `<path d="M150 150L${pt(i * a)}A146 146 0 0 1 ${pt((i + 1) * a)}Z" fill="${colors[m]}" stroke="#1d1238" stroke-width="2"/><text transform="rotate(${i * a + a / 2} 150 150)" x="150" y="42" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="17" fill="${m ? '#1d1238' : '#bdb2e3'}">${m ? `${m}×` : '·'}</text>`).join('') + '<circle cx="150" cy="150" r="16" fill="#fff6e0" stroke="#1d1238" stroke-width="3"/>', 'wheelsvg');
+    const counts = [...new Set(R.slices)].sort((x, y) => y - x).map((m) => [m, R.slices.filter((s) => s === m).length]);
+    el.innerHTML = `<h1>Perya Wheel</h1><p class="muted">One spin, one prize. Virtual coins only.</p>
+      <div class="card text-center"><div class="wheelbox"><div class="pointer"></div>${wheel}</div><p id="result" aria-live="polite" class="mb-3">Set your stake and spin.</p>${stakeInput(R.min, R.max)}<button class="btn primary w-full mt-3" id="spin">SPIN</button></div>
+      <div class="card"><h2>Prizes (total returned, × stake)</h2><table><tbody>${counts.map(([m, c]) => `<tr><td>${m ? `${m}×` : 'No prize'}</td><td>${c} of ${n} slices</td></tr>`).join('')}</tbody></table>
+        <p class="small muted mt-2">Long-run average return: ${(R.rtp * 100).toFixed(1)}% of stakes. Every spin is random and independent.</p></div>`;
+    bindStake(el);
+    const disc = $('.wheelsvg', el), result = $('#result', el);
+    let pending = null, rot = 0;
+    $('#spin', el).onclick = (ev) => busy(ev.target, async () => {
+      pending = pending || { stake: readStake(el, R), requestId: uid() };
+      result.textContent = 'Spinning…';
+      let out;
+      try { out = await api('wheel/spin', pending); pending = null; }
+      catch (e) {
+        if (!e.network && e.status !== 500) pending = null;
+        result.textContent = pending ? 'Connection lost. Press SPIN to check that same spin.' : e.message;
+        throw e;
+      }
+      setBalance(out.balance - out.payout); // the prize appears when the wheel stops
+      const calm = reducedMotion();
+      rot = Math.ceil(rot / 360) * 360 + 1440 + (360 - (out.index * a + a / 2));
+      disc.style.transition = calm ? 'none' : '';
+      disc.style.transform = `rotate(${rot}deg)`;
+      if (!calm) await new Promise((r) => setTimeout(r, 3500));
+      result.innerHTML = out.payout > out.stake ? `<b class="good">${out.mult}×! You won ${fmt(out.payout)} virtual coins!</b>`
+        : out.payout ? `<b class="accent">1× — your stake is returned.</b>` : `<span class="bad">No prize — you lost ${fmt(out.stake)}.</span>`;
+      setBalance(out.balance); beep(out.payout ? 880 : 200, out.payout ? 250 : 100);
+    });
+  },
+
+  async hilo(el) {
+    const R = state.rules.hilo;
+    el.innerHTML = `<h1>Hi-Lo</h1><p class="muted">Higher or lower? Cash out any time. Virtual coins only.</p>
+      <div class="card small"><h2>Rules</h2><ul class="list-disc pl-5"><li>A fresh shuffled 52-card deck. Ace is low, King is high.</li><li>Guess if the next card is higher or lower than the one showing. A tie loses.</li>
+        <li>Each correct guess multiplies your prize. The multiplier follows the real odds from the cards still in the deck (about ${Math.round(R.edge * 100)}% fair), so riskier guesses pay more. The small house edge applies to every guess, so it adds up over a long streak.</li>
+        <li>After one correct guess you can <b>Cash out</b>. Reaching ${R.maxStreak} correct guesses cashes out automatically.</li></ul></div>
+      <div class="card felt text-center"><div class="hand" id="cards"></div><p id="msg" class="my-3" aria-live="polite"></p></div>
+      <div class="card"><div id="betBox">${stakeInput(R.min, R.max)}<button class="btn primary w-full mt-3" id="deal">Deal</button></div>
+        <div id="actBox" hidden><div class="grid grid-cols-2 gap-2"><button class="btn primary" data-g="higher"></button><button class="btn primary" data-g="lower"></button></div><button class="btn w-full mt-3" id="cash"></button></div></div>`;
+    bindStake(el);
+    let round = (await api('hilo')).round;
+    function draw() {
+      const live = round?.status === 'active';
+      $('#betBox', el).hidden = live; $('#actBox', el).hidden = !live;
+      $('#cards', el).innerHTML = round ? [round.prev, round.card].filter(Boolean).map(cardSvg).join('') : '';
+      if (live) {
+        $$('[data-g]', el).forEach((b) => {
+          const o = round.odds[b.dataset.g], name = b.dataset.g === 'higher' ? 'Higher' : 'Lower';
+          b.disabled = !o;
+          b.innerHTML = `<span>${name}<br><small>${o ? `${Math.round(o.p * 100)}% · ×${o.x.toFixed(2)}` : 'not available'}</small></span>`;
+        });
+        $('#cash', el).disabled = !round.streak;
+        $('#cash', el).textContent = round.streak ? `Cash out ${fmt(round.cashout)}` : 'Cash out (guess once first)';
+      }
+      $('#msg', el).innerHTML = !round ? 'Place your stake and press Deal.'
+        : live ? `Stake ${fmt(round.stake)} · streak ${round.streak} · prize now ${fmt(round.cashout)}`
+        : round.outcome === 'loss' ? `<b class="bad">Wrong guess. You lost ${fmt(round.stake)}.</b>` : `<b class="good">Cashed out ${fmt(round.payout)} coins!</b>`;
+    }
+    const finish = (out) => { round = out.round; setBalance(out.balance); draw(); if (round.status === 'done') beep(round.outcome === 'loss' ? 220 : 880, 200); else beep(520, 60); };
+    let pending = null;
+    $('#deal', el).onclick = (ev) => busy(ev.target, async () => {
+      pending = pending || { stake: readStake(el, R), requestId: uid() };
+      try { const out = await api('hilo/deal', pending); pending = null; finish(out); }
+      catch (e) {
+        if (!e.network && e.status !== 500) pending = null;
+        if (e.status === 409) { round = (await api('hilo')).round; draw(); }
+        throw e;
+      }
+    });
+    const act = async (path, body) => {
+      const buttons = $$('#actBox button', el);
+      buttons.forEach((x) => (x.disabled = true));
+      try { finish(await api(path, { roundId: round.id, ...body })); }
+      catch (e) { toast(e.message, 'bad'); if (e.status === 409) { round = (await api('hilo')).round; } draw(); }
+    };
+    $$('[data-g]', el).forEach((b) => (b.onclick = () => act('hilo/guess', { guess: b.dataset.g })));
+    $('#cash', el).onclick = () => act('hilo/cashout', {});
+    draw();
+  },
+
+  async wallet(el) {
+    const { reward } = state.me;
+    const hrs = Math.floor(reward.availableInMs / 3600000), mins = Math.ceil((reward.availableInMs % 3600000) / 60000);
+    el.innerHTML = `<h1>Wallet</h1><div class="card"><p class="muted">Virtual coin balance (no cash value)</p><h1 class="accent"><span class="coin"></span> <span data-balance>${fmt(state.me.balance)}</span></h1>
+      <button class="btn primary" id="claim" ${reward.availableInMs ? 'disabled' : ''}>${reward.availableInMs ? `Daily reward in ${hrs}h ${mins}m` : `Claim ${reward.amount} daily coins`}</button></div>
+      <div class="card"><h2>Coin ledger</h2><div id="list"></div></div>`;
+    const claim = $('#claim', el);
+    claim.onclick = () => busy(claim, async () => { const r = await api('daily-reward', {}); toast(`+${r.amount} virtual coins`, 'good'); beep(880, 200); render(); });
+    await table($('#list', el), 'wallet', ['When', 'Type', 'Change', 'Balance'],
+      (r) => [when(r.created_at), esc(r.kind.replace(/_/g, ' ')), signed(r.amount), fmt(r.balance_after)], 'No transactions yet.');
+  },
+
+  async profile(el) {
+    const { user, balance, stats } = state.me;
+    el.innerHTML = `<h1>Profile</h1><div class="card"><h2>${esc(user.username)} ${user.role === 'admin' ? '<span class="chip small">admin</span>' : ''}</h2>
+      <p class="muted">Member since ${new Date(user.createdAt).toLocaleDateString()}</p><p>Level <b>${user.level}</b> · ${user.xp} XP <span class="muted small">(10 XP per finished game)</span></p><p><span class="coin"></span> ${fmt(balance)} virtual coins</p></div>
+      <div class="card"><h2>Statistics</h2>${stats.length ? `<div class="scroll"><table><thead><tr><th>Game</th><th>Played</th><th>Wins</th><th>Net coins</th></tr></thead><tbody>${stats.map((s) => `<tr><td>${GAME_NAMES[s.game]}</td><td>${s.played}</td><td>${['dama', 'unggoy'].includes(s.game) ? '—' : s.won}</td><td>${['dama', 'unggoy'].includes(s.game) ? '—' : signed(s.net)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Play a game to see your statistics.</p>'}</div>`;
+  },
+
+  async history(el) {
+    el.innerHTML = '<h1>Game history</h1><div class="card" id="list"></div>';
+    await table($('#list', el), 'history', ['When', 'Game', 'Stake', 'Result', 'Change'],
+      (r) => [when(r.created_at), GAME_NAMES[r.game], fmt(r.stake), esc(r.result), signed(r.payout - r.stake)], 'No games yet. Visit the lobby to play.');
+  },
+
+  async leaderboard(el) {
+    el.innerHTML = '<h1>Leaderboard</h1><p class="muted">Ranked by net virtual coins won (payouts minus stakes) in every coin game: Color Game, Slots, Wheel, Lucky 9, Hi-Lo and Bingo.</p><div class="card" id="list"></div>';
+    await table($('#list', el), 'leaderboard', ['#', 'Player', 'Games', 'Net coins'],
+      (r, i, d) => [(d.page - 1) * d.pageSize + i + 1, esc(r.username), r.played, signed(r.net)], 'No ranked players yet.');
+  },
+
+  async settings(el) {
+    el.innerHTML = `<h1>Settings</h1><div class="card">
+      <label class="flex justify-between items-center gap-3 mb-3">Sound effects <input type="checkbox" id="sound" style="width:24px" ${prefs.sound ? 'checked' : ''}></label>
+      <label class="flex justify-between items-center gap-3">Reduce motion <input type="checkbox" id="calm" style="width:24px" ${prefs.calm ? 'checked' : ''}></label>
+      <p class="small muted mt-2">Your device's reduced-motion setting is also respected. Preferences are saved on this device.</p><p class="small muted mt-2">Coin Arcade v2.0</p></div>
+      <div class="card"><button class="btn danger" id="logout">Log out</button></div>`;
+    $('#sound', el).onchange = (e) => { prefs.sound = e.target.checked; store.set('sound', prefs.sound ? 'on' : 'off'); beep(660); };
+    $('#calm', el).onchange = (e) => { prefs.calm = e.target.checked; store.set('calm', prefs.calm ? 'on' : 'off'); applyMotion(); };
+    $('#logout', el).onclick = async (ev) => {
+      if (!(await confirmBox('Log out of Coin Arcade?'))) return;
+      busy(ev.target, async () => { await api('logout', {}); state.me = null; state.csrf = ''; go('welcome'); });
+    };
+  },
+};
+
+/* ───────── Start ───────── */
+const applyMotion = () => document.body.classList.toggle('calm', reducedMotion());
+$('#moreClose').onclick = () => $('#more').close();
+window.addEventListener('hashchange', render);
+window.addEventListener('offline', () => toast('You are offline.', 'bad'));
+
+(async function start() {
+  applyMotion();
+  try {
+    state.rules = await api('rules');
+    try { await refreshMe(); } catch (e) { if (e.status !== 401) throw e; }
+    render();
+  } catch (e) {
+    $('#app').innerHTML = `<main class="mx-auto max-w-sm px-4 py-10"><div class="card"><h2>Can't reach the arcade</h2><p class="muted">${esc(e.message)}</p><button class="btn primary" id="retry">Try again</button></div></main>`;
+    $('#retry').onclick = () => location.reload();
+  }
+})();
+</script>
+</body>
+</html>

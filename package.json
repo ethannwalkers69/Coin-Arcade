@@ -1,0 +1,13 @@
+{
+  "name": "coin-arcade",
+  "version": "2.0.0",
+  "description": "Multi-game arcade (Color Game, Perya Wheel, Slots, Lucky 9, Hi-Lo, Bingo, Dama, Unggoy-unggoyan) using virtual coins only",
+  "main": "server.js",
+  "private": true,
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}
